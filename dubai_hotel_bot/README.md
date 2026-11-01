@@ -8,6 +8,7 @@ Price check only. Never books, pays, signs in, or enters card details.
 
 ## How it runs
 - GitHub Actions, daily at 6:17 am Toronto (`.github/workflows/dubai-hotel-bot.yml`).
+- Key check only: Run workflow → tick `check_only`. Summary shows set/MISSING + SerpApi searches left.
 - Manual run: Actions tab → "Dubai hotel price check" → Run workflow.
 - Alert = a new GitHub issue (GitHub emails you). No alert = silent.
 - Every run appends to `data/price_log.jsonl` and rewrites `data/latest_report.md`.
@@ -31,6 +32,7 @@ Price check only. Never books, pays, signs in, or enters card details.
 - Totals without stated taxes are flagged `⚠taxes?`.
 
 ## Secrets (Settings → Secrets and variables → Actions)
+- `SERPAPI_KEY` — SerpApi Google Hotels. Main price source. Budget 7 searches/run (~210/month, free plan 250).
 - `PARALLEL_API_KEY` — Parallel AI. Offers kept only with exact dates + source URL.
 - `PARALLEL_PROCESSOR` (env, optional) — default `core`.
 

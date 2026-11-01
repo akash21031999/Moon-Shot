@@ -13,7 +13,7 @@ from .fx import to_cad
 from .models import HotelResult
 from .report import full_report
 from .rules import build_record, dedupe_offers, evaluate_alerts
-from .scrapers import booking, direct, google_hotels, maps, parallel_ai
+from .scrapers import booking, direct, google_hotels, maps, parallel_ai, serpapi
 from .scrapers.browser import browser_context
 
 LOC_CACHE_DAYS = 30
@@ -93,6 +93,18 @@ def main(argv=None):
         if a.limit:
             targets = targets[:a.limit]
 
+        # SerpApi: area searches first (cheap discovery), then per-hotel lookups within budget.
+        budget = serpapi.Budget()
+        serp_props = []
+        if serpapi.key():
+            for q in C.DISCOVERY_QUERIES:
+                serp_props += serpapi.area_search(budget, q + " hotels")
+            known = [t[0] for t in targets] + [al for t in targets for al in t[2]]
+            for p in serp_props:
+                if not _known(p.get("name", ""), known) and len(targets) < len(C.WATCHLIST) + len(C.BENCHMARKS) + 10:
+                    targets.append((p["name"], "Dubai", [], False, True, None))
+                    known.append(p["name"])
+
         # Start all Parallel research runs up front; they run server-side in parallel.
         par_runs = {}
         if not a.no_parallel:
@@ -106,6 +118,16 @@ def main(argv=None):
             h = HotelResult(name=name, is_benchmark=bench, is_discovered=disc)
             print(f"[check] {name}", flush=True)
             locate(page, h, hint, state)
+            if serpapi.key():
+                p = serpapi.find(serp_props, name, aliases)
+                if p:
+                    serpapi.apply(h, p, confirmed=True)
+                if not bench and (not p or not p.get("prices")):
+                    j = serpapi.property_lookup(budget, name, hint, p.get("property_token") if p else None)
+                    if j and "__blocked__" not in j:
+                        serpapi.apply(h, j, confirmed=serpapi.dates_ok(j))
+                    elif j:
+                        h.seller_status["SerpApi"] = "blocked, not verified"
             if not a.no_browser:
                 google_hotels.check(page, h, hint)
             if h.star_rating is None and prior_stars:
@@ -131,6 +153,8 @@ def main(argv=None):
         C.ALERT_FILE.unlink()
     save_state(state)
     print(f"[done] {len(results)} hotels, {len(alerts)} alerts")
+    if serpapi.key():
+        print(f"[serpapi] searches used this run: {budget.used}")
     return 0
 
 

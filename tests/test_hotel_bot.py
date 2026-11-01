@@ -133,3 +133,30 @@ def test_parallel_merge_drops_unconfirmed():
     assert h.star_rating == 4 and h.google_review_count == 2500 and h.walk_min == 12
     assert [o.seller for o in h.offers] == ["Agoda (via Parallel)"]
     assert any("2 offer(s) dropped" in n for n in h.notes)
+
+
+def test_serpapi_apply_and_dates():
+    from dubai_hotel_bot.scrapers import serpapi
+    good = {"search_parameters": {"check_in_date": "2027-01-09", "check_out_date": "2027-01-12", "adults": 2}}
+    bad = {"search_parameters": {"check_in_date": "2027-01-16", "check_out_date": "2027-01-19", "adults": 2}}
+    assert serpapi.dates_ok(good) and not serpapi.dates_ok(bad)
+    prop = {"name": "Rove Downtown", "extracted_hotel_class": 3, "overall_rating": 4.4, "reviews": 15000,
+            "link": "https://rove", "featured_prices": [
+                {"source": "Booking.com", "link": "https://b", "free_cancellation": True,
+                 "free_cancellation_until_date": "Jan 6",
+                 "rooms": [{"name": "Rove Room", "total_rate": {"extracted_lowest": 285}},
+                           {"name": "Rove Room with Breakfast", "total_rate": {"extracted_lowest": 330}}]}]}
+    h = HotelResult(name="Rove Downtown Dubai")
+    serpapi.apply(h, prop, confirmed=True)
+    assert h.star_rating == 3 and h.google_review_count == 15000
+    assert {(o.room_type, o.total_3n_shown) for o in h.offers} == {("room_only", 285.0), ("breakfast", 330.0)}
+    assert serpapi.find([prop], "Rove Downtown Dubai") is prop
+    h2 = HotelResult(name="X")
+    serpapi.apply(h2, prop, confirmed=False)
+    assert h2.offers == [] and h2.seller_status["SerpApi"].startswith("dates not confirmed")
+
+
+def test_serpapi_budget():
+    from dubai_hotel_bot.scrapers.serpapi import Budget
+    b = Budget(); b.left = 2
+    assert b.take() and b.take() and not b.take() and b.used == 2
