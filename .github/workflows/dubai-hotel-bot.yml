@@ -1,0 +1,62 @@
+name: Dubai hotel price check
+
+on:
+  schedule:
+    # 11:17 UTC = 6:17 Toronto (EST) / 15:17 Dubai. Daily.
+    - cron: "17 11 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: dubai-hotel-bot
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install
+        run: |
+          pip install -r requirements-hotel-bot.txt
+          python -m playwright install --with-deps chromium
+
+      - name: Unit tests
+        run: python -m pytest -q tests/test_hotel_bot.py
+
+      - name: Run price check
+        env:
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+        run: python -m dubai_hotel_bot.run
+
+      - name: Save log and state
+        run: |
+          git config user.name "dubai-hotel-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add dubai_hotel_bot/data
+          git commit -m "Hotel price check $(date -u +%Y-%m-%dT%H:%MZ)" || echo "no changes"
+          git push
+
+      - name: Alert (opens an issue only when a price alert fires)
+        if: hashFiles('dubai_hotel_bot/data/latest_alert.md') != ''
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const body = fs.readFileSync('dubai_hotel_bot/data/latest_alert.md', 'utf8');
+            const d = new Date().toLocaleString('en-CA', { timeZone: 'America/Toronto' });
+            await github.rest.issues.create({
+              owner: context.repo.owner, repo: context.repo.repo,
+              title: `🔔 Dubai hotel under $100 CAD/night — ${d}`,
+              body: body.slice(0, 65000),
+              assignees: [context.repo.owner],
+            });
