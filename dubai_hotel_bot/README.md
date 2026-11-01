@@ -20,6 +20,7 @@ Price check only. Never books, pays, signs in, or enters card details.
 | Room-only vs breakfast, cancellation, taxes | Booking.com room table |
 | Walk / metro minutes | Google Directions API (`GOOGLE_MAPS_API_KEY` secret), else Google Maps page |
 | Expedia, Agoda, Trip.com, Hotels.com, HotelsCombined, Stayforlong, Clicktrip, MakeMyTrip direct | Reachability probe only; price comes from Google Hotels when listed |
+| Cited web research: prices, stars, reviews, walk/metro (fills gaps) | Parallel AI Task API (`PARALLEL_API_KEY` secret) |
 | CAD rates | open.er-api.com |
 
 ## Honesty rules in code
@@ -28,6 +29,10 @@ Price check only. Never books, pays, signs in, or enters card details.
 - Missing star / reviews / walk time → `unverified`, hotel cannot qualify.
 - Unknown refundability stays `unverified`, never assumed refundable.
 - Totals without stated taxes are flagged `⚠taxes?`.
+
+## Secrets (Settings → Secrets and variables → Actions)
+- `PARALLEL_API_KEY` — Parallel AI. Offers kept only with exact dates + source URL.
+- `PARALLEL_PROCESSOR` (env, optional) — default `core`.
 
 ## Optional: Google Maps API key
 Settings → Secrets and variables → Actions → New secret `GOOGLE_MAPS_API_KEY`.

@@ -13,7 +13,7 @@ from .fx import to_cad
 from .models import HotelResult
 from .report import full_report
 from .rules import build_record, dedupe_offers, evaluate_alerts
-from .scrapers import booking, direct, google_hotels, maps
+from .scrapers import booking, direct, google_hotels, maps, parallel_ai
 from .scrapers.browser import browser_context
 
 LOC_CACHE_DAYS = 30
@@ -65,6 +65,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-direct", action="store_true", help="skip direct seller probes")
     ap.add_argument("--no-discover", action="store_true")
+    ap.add_argument("--no-parallel", action="store_true", help="skip Parallel AI research")
+    ap.add_argument("--no-browser", action="store_true", help="Parallel AI only; skip Playwright scrapers")
     ap.add_argument("--limit", type=int, default=0, help="max hotels (debug)")
     a = ap.parse_args(argv)
 
@@ -80,7 +82,7 @@ def main(argv=None):
     results: list[HotelResult] = []
     with browser_context() as ctx:
         page = ctx.new_page()
-        if not a.no_discover:
+        if not a.no_discover and not a.no_browser:
             known = [t[0] for t in targets] + [al for t in targets for al in t[2]]
             new = []
             for q in C.DISCOVERY_QUERIES:
@@ -91,17 +93,28 @@ def main(argv=None):
         if a.limit:
             targets = targets[:a.limit]
 
+        # Start all Parallel research runs up front; they run server-side in parallel.
+        par_runs = {}
+        if not a.no_parallel:
+            for t in targets:
+                try:
+                    par_runs[t[0]] = parallel_ai.start(t[0], t[1])
+                except Exception as e:
+                    print(f"[parallel] start failed for {t[0]}: {type(e).__name__}", flush=True)
+
         for name, hint, aliases, bench, disc, prior_stars in targets:
             h = HotelResult(name=name, is_benchmark=bench, is_discovered=disc)
             print(f"[check] {name}", flush=True)
             locate(page, h, hint, state)
-            google_hotels.check(page, h, hint)
+            if not a.no_browser:
+                google_hotels.check(page, h, hint)
             if h.star_rating is None and prior_stars:
                 h.notes.append(f"Shortlist says {prior_stars}-star; not re-verified on Google this run.")
-            if not bench:
+            if not bench and not a.no_browser:
                 booking.check(page, h, aliases)
                 if not a.no_direct:
                     direct.probe(page, h, {o.seller for o in h.offers})
+            parallel_ai.apply(h, par_runs.get(name))
             convert(h)
             results.append(h)
 

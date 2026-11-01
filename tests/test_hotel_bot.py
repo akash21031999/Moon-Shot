@@ -115,3 +115,21 @@ def test_record_fields():
               "breakfast_total_3n_cad", "breakfast_premium_per_night_cad", "currency_as_shown",
               "cancellation_terms", "booking_url"):
         assert k in r
+
+
+def test_parallel_merge_drops_unconfirmed():
+    from dubai_hotel_bot.scrapers.parallel_ai import merge
+    h = HotelResult(name="X")
+    merge(h, {"star_class": 4, "google_review_count": 2500, "google_rating": 4.2,
+              "walk_minutes_to_dubai_mall": 12, "metro_minutes_to_burj_khalifa_dubai_mall_station": None,
+              "offers": [
+                  {"seller": "Agoda", "dates_priced": "2027-01-09 to 2027-01-12", "breakfast_included": False,
+                   "total_price_3_nights": 270, "currency": "CAD", "url": "https://a", "adults": 2},
+                  {"seller": "Expedia", "dates_priced": "2027-01-10 to 2027-01-13", "breakfast_included": False,
+                   "total_price_3_nights": 200, "currency": "CAD", "url": "https://e"},
+                  {"seller": "Trip.com", "dates_priced": "2027-01-09 to 2027-01-12", "breakfast_included": True,
+                   "total_price_3_nights": 300, "currency": "CAD", "url": ""},
+              ]}, [])
+    assert h.star_rating == 4 and h.google_review_count == 2500 and h.walk_min == 12
+    assert [o.seller for o in h.offers] == ["Agoda (via Parallel)"]
+    assert any("2 offer(s) dropped" in n for n in h.notes)

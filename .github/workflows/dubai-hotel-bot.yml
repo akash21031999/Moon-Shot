@@ -36,6 +36,7 @@ jobs:
       - name: Run price check
         env:
           GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+          PARALLEL_API_KEY: ${{ secrets.PARALLEL_API_KEY }}
         run: python -m dubai_hotel_bot.run
 
       - name: Save log and state
