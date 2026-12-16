@@ -1,8 +1,8 @@
 {
- "skill": "c088a724.2b59d00f",
+ "skill": "c088a724.f13e8997",
  "harness": "1.1",
  "name": "World Time Ticker",
- "prompt": "Small time widget for IST and Toronto that I can change to any country or standard time. Dynamic, digits dropping like a ticker, modern and minimalist. Redesign it as an hourglass.",
+ "prompt": "Small time widget for IST and Toronto that I can change to any country or standard time. Dynamic, digits dropping like a ticker, modern and minimalist. Redesign it as an hourglass. Keep Toronto fixed and labelled YYZ; only the top city changes.",
  "look": {
   "level": 3,
   "style": "Calm white",
