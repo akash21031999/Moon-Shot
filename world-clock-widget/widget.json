@@ -1,1 +1,26 @@
-{"skill": "933f79a6.316bd9cd", "harness": "1.1", "name": "World Time Ticker", "prompt": "Small time widget for IST and Toronto that I can change to any country. Dynamic, digits dropping like a ticker, modern and minimalist.", "look": {"level": 3, "style": "Calm white", "idea": "Local time in two cities, day or night", "hero": "Time in the first city", "archetype": "number", "palette": "white ground, ink, one blue accent", "type": "default"}, "hosts": [], "location": false, "settings": [], "connector": null, "updates": [{"kind": "clock", "origin": "inferred", "every": 1}]}
+{
+ "skill": "c088a724.2b59d00f",
+ "harness": "1.1",
+ "name": "World Time Ticker",
+ "prompt": "Small time widget for IST and Toronto that I can change to any country or standard time. Dynamic, digits dropping like a ticker, modern and minimalist. Redesign it as an hourglass.",
+ "look": {
+  "level": 3,
+  "style": "Calm white",
+  "idea": "Local time in two places, hour as sand",
+  "hero": "Time in the first place",
+  "archetype": "dots",
+  "palette": "white or black ground, ink, one amber sand",
+  "type": "default"
+ },
+ "hosts": [],
+ "location": false,
+ "settings": [],
+ "connector": null,
+ "updates": [
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 1
+  }
+ ]
+}
